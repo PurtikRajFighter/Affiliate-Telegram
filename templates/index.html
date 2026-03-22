@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Affiliate Telegram Bot</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0f0f0f;
+      color: #e8e8e8;
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+
+    .container { max-width: 760px; margin: 0 auto; }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #fff;
+    }
+    .subtitle { color: #888; font-size: 0.9rem; margin-bottom: 36px; }
+
+    /* ── Form ── */
+    .card {
+      background: #1a1a1a;
+      border: 1px solid #2a2a2a;
+      border-radius: 12px;
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: #888;
+      margin-bottom: 7px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      background: #111;
+      border: 1px solid #333;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 0.95rem;
+      padding: 11px 14px;
+      outline: none;
+      transition: border-color .2s;
+    }
+    input[type="text"]:focus { border-color: #555; }
+    input[type="text"]::placeholder { color: #444; }
+
+    .row { display: flex; gap: 16px; margin-top: 16px; }
+    .row > div { flex: 1; }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 20px;
+    }
+    .toggle-row label {
+      margin: 0;
+      text-transform: none;
+      letter-spacing: 0;
+      font-size: 0.9rem;
+      color: #aaa;
+      cursor: pointer;
+    }
+    input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; accent-color: #4ade80; }
+
+    button {
+      margin-top: 22px;
+      width: 100%;
+      padding: 13px;
+      background: #fff;
+      color: #000;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .15s;
+    }
+    button:hover { opacity: .88; }
+    button:disabled { opacity: .4; cursor: not-allowed; }
+
+    /* ── Progress ── */
+    #progress-box {
+      display: none;
+      background: #1a1a1a;
+      border: 1px solid #2a2a2a;
+      border-radius: 12px;
+      padding: 22px 28px;
+      margin-bottom: 24px;
+    }
+    #progress-box h2 { font-size: 0.85rem; color: #888; margin-bottom: 14px; text-transform: uppercase; letter-spacing: .05em; }
+
+    .step {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 0;
+      font-size: 0.9rem;
+      color: #555;
+      transition: color .3s;
+    }
+    .step.active  { color: #e8e8e8; }
+    .step.done    { color: #4ade80; }
+    .step.error   { color: #f87171; }
+
+    .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #333;
+      flex-shrink: 0;
+      transition: background .3s;
+    }
+    .step.active .dot  { background: #facc15; animation: pulse 1s infinite; }
+    .step.done   .dot  { background: #4ade80; animation: none; }
+    .step.error  .dot  { background: #f87171; animation: none; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: .3; }
+    }
+
+    /* ── Results ── */
+    #results { display: none; }
+
+    .section-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: #555;
+      margin-bottom: 12px;
+    }
+
+    /* images */
+    .images-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+    .images-grid img {
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid #2a2a2a;
+      background: #111;
+    }
+
+    /* product info */
+    .product-info {
+      background: #1a1a1a;
+      border: 1px solid #2a2a2a;
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 24px;
+    }
+    .product-info .title { font-size: 1rem; font-weight: 600; color: #fff; margin-bottom: 12px; line-height: 1.4; }
+    .meta { display: flex; flex-wrap: wrap; gap: 10px; }
+    .pill {
+      background: #222;
+      border: 1px solid #333;
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 0.82rem;
+      color: #ccc;
+    }
+    .pill.price  { color: #4ade80; border-color: #1a3a2a; background: #111d16; }
+    .pill.strike { color: #888;    text-decoration: line-through; }
+    .pill.badge  { color: #facc15; border-color: #3a2f00; background: #1a1500; }
+
+    /* affiliate link */
+    .aff-link {
+      background: #111;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      word-break: break-all;
+      color: #60a5fa;
+      margin-bottom: 24px;
+    }
+    .aff-link a { color: inherit; }
+
+    /* captions */
+    .tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+    .tab {
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      border: 1px solid #333;
+      background: #111;
+      color: #888;
+      transition: all .15s;
+    }
+    .tab.active { background: #fff; color: #000; border-color: #fff; }
+
+    .caption-panel { display: none; }
+    .caption-panel.active { display: block; }
+
+    .caption-text {
+      background: #111;
+      border: 1px solid #2a2a2a;
+      border-radius: 8px;
+      padding: 16px;
+      font-size: 0.88rem;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      color: #ccc;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+    .copy-btn {
+      margin-top: 10px;
+      width: auto;
+      padding: 8px 18px;
+      font-size: 0.82rem;
+      background: #222;
+      color: #ccc;
+      border: 1px solid #333;
+      border-radius: 6px;
+      font-weight: 500;
+    }
+    .copy-btn:hover { opacity: 1; background: #333; }
+
+    /* error banner */
+    #error-box {
+      display: none;
+      background: #1a0a0a;
+      border: 1px solid #4a1a1a;
+      border-radius: 10px;
+      padding: 14px 18px;
+      color: #f87171;
+      font-size: 0.9rem;
+      margin-bottom: 20px;
+    }
+
+    /* telegram status */
+    #tg-status {
+      display: none;
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      margin-top: 20px;
+    }
+    #tg-status.ok    { background: #0d1f13; border: 1px solid #1a3a28; color: #4ade80; }
+    #tg-status.fail  { background: #1a0a0a; border: 1px solid #4a1a1a; color: #f87171; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <h1>🛒 Affiliate Telegram Bot</h1>
+  <p class="subtitle">Paste your affiliate link. Get captions, images, and a Telegram post.</p>
+
+  <!-- ── Form ── -->
+  <div class="card">
+    <div>
+      <label for="url">Amazon Affiliate Link</label>
+      <input type="text" id="url" placeholder="https://amzn.to/xxxx  or  https://www.amazon.in/dp/..." />
+    </div>
+    <div class="toggle-row">
+      <input type="checkbox" id="skip_tg" />
+      <label for="skip_tg">Skip Telegram post (save files only)</label>
+    </div>
+    <button id="run-btn" onclick="runPipeline()">Run →</button>
+  </div>
+
+  <!-- ── Error ── -->
+  <div id="error-box"></div>
+
+  <!-- ── Progress ── -->
+  <div id="progress-box">
+    <h2>Running</h2>
+    <div class="step" id="s1"><span class="dot"></span> Scraping product data</div>
+    <div class="step" id="s2"><span class="dot"></span> Downloading images</div>
+    <div class="step" id="s3"><span class="dot"></span> Generating captions</div>
+    <div class="step" id="s4"><span class="dot"></span> Posting to Telegram</div>
+  </div>
+
+  <!-- ── Results ── -->
+  <div id="results">
+
+    <div class="product-info">
+      <div class="title" id="r-title"></div>
+      <div class="meta">
+        <span class="pill price" id="r-price"></span>
+        <span class="pill strike" id="r-original"></span>
+        <span class="pill badge"  id="r-discount"></span>
+        <span class="pill"        id="r-rating"></span>
+      </div>
+    </div>
+
+    <p class="section-title">Affiliate Link</p>
+    <div class="aff-link"><a id="r-link" target="_blank"></a></div>
+
+    <p class="section-title">Product Images</p>
+    <div class="images-grid" id="r-images"></div>
+
+    <p class="section-title">Captions</p>
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('telegram',this)">Telegram</div>
+      <div class="tab"        onclick="switchTab('instagram',this)">Instagram</div>
+      <div class="tab"        onclick="switchTab('whatsapp',this)">WhatsApp</div>
+      <div class="tab"        onclick="switchTab('youtube',this)">YouTube</div>
+    </div>
+    <div class="caption-panel active" id="cap-telegram">
+      <div class="caption-text" id="txt-telegram"></div>
+      <button class="copy-btn" onclick="copy('txt-telegram', this)">Copy</button>
+    </div>
+    <div class="caption-panel" id="cap-instagram">
+      <div class="caption-text" id="txt-instagram"></div>
+      <button class="copy-btn" onclick="copy('txt-instagram', this)">Copy</button>
+    </div>
+    <div class="caption-panel" id="cap-whatsapp">
+      <div class="caption-text" id="txt-whatsapp"></div>
+      <button class="copy-btn" onclick="copy('txt-whatsapp', this)">Copy</button>
+    </div>
+    <div class="caption-panel" id="cap-youtube">
+      <div class="caption-text" id="txt-youtube"></div>
+      <button class="copy-btn" onclick="copy('txt-youtube', this)">Copy</button>
+    </div>
+
+    <div id="tg-status"></div>
+  </div>
+
+</div>
+
+<script>
+  function setStep(id, state) {
+    const el = document.getElementById(id);
+    el.className = 'step ' + state;
+  }
+
+  function showError(msg) {
+    const box = document.getElementById('error-box');
+    box.textContent = '⚠ ' + msg;
+    box.style.display = 'block';
+  }
+
+  function switchTab(name, el) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.caption-panel').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('cap-' + name).classList.add('active');
+  }
+
+  function copy(id, btn) {
+    const text = document.getElementById(id).textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = 'Copied ✓';
+      setTimeout(() => btn.textContent = 'Copy', 1800);
+    });
+  }
+
+  async function runPipeline() {
+    const url    = document.getElementById('url').value.trim();
+    const skipTg = document.getElementById('skip_tg').checked;
+
+    // reset UI
+    document.getElementById('error-box').style.display    = 'none';
+    document.getElementById('results').style.display      = 'none';
+    document.getElementById('tg-status').style.display    = 'none';
+    document.getElementById('progress-box').style.display = 'block';
+    ['s1','s2','s3','s4'].forEach(id => setStep(id, ''));
+
+    if (!url) {
+      showError('Please enter your Amazon affiliate link.');
+      document.getElementById('progress-box').style.display = 'none';
+      return;
+    }
+
+    const btn = document.getElementById('run-btn');
+    btn.disabled = true;
+    btn.textContent = 'Running…';
+
+    try {
+      const params = new URLSearchParams({ url, skip_tg: skipTg });
+      const evtSrc = new EventSource('/run?' + params.toString());
+
+      evtSrc.addEventListener('step', e => {
+        const { id, state } = JSON.parse(e.data);
+        setStep(id, state);
+      });
+
+      evtSrc.addEventListener('result', e => {
+        const d = JSON.parse(e.data);
+        evtSrc.close();
+
+        // product info
+        document.getElementById('r-title').textContent    = d.title || '';
+        document.getElementById('r-price').textContent    = d.current_price  ? '₹' + d.current_price  : '';
+        document.getElementById('r-original').textContent = d.original_price ? '₹' + d.original_price : '';
+        document.getElementById('r-discount').textContent = d.discount ? d.discount + ' OFF' : '';
+        document.getElementById('r-rating').textContent   = d.rating ? '⭐ ' + d.rating + ' / 5' : '';
+
+        // affiliate link
+        document.getElementById('r-link').textContent = d.affiliate_link;
+        document.getElementById('r-link').href        = d.affiliate_link;
+
+        // images
+        const grid = document.getElementById('r-images');
+        grid.innerHTML = '';
+        (d.local_images || []).forEach(path => {
+          const img = document.createElement('img');
+          const filename = path.split('/').pop();
+          img.src = '/image/' + filename;
+          img.alt = filename;
+          grid.appendChild(img);
+        });
+        if (!d.local_images || d.local_images.length === 0) {
+          grid.innerHTML = '<p style="color:#555;font-size:0.85rem">No images downloaded.</p>';
+        }
+
+        // captions
+        document.getElementById('txt-telegram').textContent  = d.captions.telegram  || '';
+        document.getElementById('txt-instagram').textContent = d.captions.instagram || '';
+        document.getElementById('txt-whatsapp').textContent  = d.captions.whatsapp  || '';
+        document.getElementById('txt-youtube').textContent   = d.captions.youtube   || '';
+
+        // telegram status
+        const tgEl = document.getElementById('tg-status');
+        if (skipTg) {
+          tgEl.className = 'fail';
+          tgEl.textContent = 'Telegram post skipped.';
+        } else {
+          tgEl.className = d.telegram_ok ? 'ok' : 'fail';
+          tgEl.textContent = d.telegram_ok
+            ? '✅ Posted to Telegram successfully.'
+            : '⚠ Telegram post failed — check your BOT_TOKEN and CHAT_ID in .env';
+        }
+        tgEl.style.display = 'block';
+
+        document.getElementById('results').style.display = 'block';
+        btn.disabled = false;
+        btn.textContent = 'Run →';
+      });
+
+      evtSrc.addEventListener('error_msg', e => {
+        const { msg } = JSON.parse(e.data);
+        evtSrc.close();
+        showError(msg);
+        document.getElementById('progress-box').style.display = 'none';
+        btn.disabled = false;
+        btn.textContent = 'Run →';
+      });
+
+      evtSrc.onerror = () => {
+        evtSrc.close();
+        showError('Connection lost. Please try again.');
+        btn.disabled = false;
+        btn.textContent = 'Run →';
+      };
+
+    } catch (err) {
+      showError(err.message);
+      btn.disabled = false;
+      btn.textContent = 'Run →';
+    }
+  }
+
+  // Allow pressing Enter in input
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('url').addEventListener('keydown', e => {
+      if (e.key === 'Enter') runPipeline();
+    });
+  });
+</script>
+</body>
+</html>
+
